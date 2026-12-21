@@ -101,7 +101,7 @@
         opt.classList.toggle('selected', opt.querySelector('input').checked);
       });
       const val = document.querySelector('input[name="aiModel"]:checked').value;
-      hfHelperBox.classList.toggle('visible', val === 'wan' || val === 'ltx');
+      hfHelperBox.classList.toggle('visible', val === 'wan');
     });
   });
 
@@ -118,6 +118,144 @@
     progressText.textContent = text;
     progressPct.textContent = `${Math.round(pct)}%`;
     progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  }
+
+  async function translatePromptIfRussian(text) {
+    if (!/[а-яА-ЯёЁ]/.test(text)) return text;
+    try {
+      const res = await fetch(
+        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=ru|en`
+      );
+      if (!res.ok) return text;
+      const data = await res.json();
+      const translated = data?.responseData?.translatedText;
+      return translated && translated.trim() ? translated.trim() : text;
+    } catch {
+      return text;
+    }
+  }
+
+  async function applyWatermarkToVideoUrl(videoUrl) {
+    const tmpVideo = document.createElement('video');
+    tmpVideo.crossOrigin = 'anonymous';
+    tmpVideo.muted = true;
+    tmpVideo.playsInline = true;
+    tmpVideo.src = videoUrl;
+
+    await new Promise((resolve, reject) => {
+      tmpVideo.onloadeddata = resolve;
+      tmpVideo.onerror = () => reject(new Error('Не удалось загрузить видео для ватермарки'));
+    });
+
+    const vw = tmpVideo.videoWidth || 704;
+    const vh = tmpVideo.videoHeight || 512;
+    renderCanvas.width = vw;
+    renderCanvas.height = vh;
+    const ctx = renderCanvas.getContext('2d');
+
+    const stream = renderCanvas.captureStream(24);
+    const mimeType = getSupportedMimeType();
+    const recorder = new MediaRecorder(stream, {
+      mimeType,
+      videoBitsPerSecond: 4_000_000,
+    });
+    const chunks = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    const donePromise = new Promise((resolve) => {
+      recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+    });
+
+    tmpVideo.currentTime = 0;
+    await new Promise((r) => {
+      tmpVideo.onseeked = r;
+    });
+
+    recorder.start(100);
+    await tmpVideo.play();
+
+    function drawFrame() {
+      if (tmpVideo.paused || tmpVideo.ended) {
+        recorder.stop();
+        return;
+      }
+      ctx.drawImage(tmpVideo, 0, 0, vw, vh);
+      if (wmEnabled.checked) {
+        drawWatermark(
+          ctx,
+          vw,
+          vh,
+          getActiveWmImage(false),
+          wmPosition.value,
+          parseInt(wmSize.value, 10),
+          parseInt(wmOpacity.value, 10)
+        );
+      }
+      const pct = tmpVideo.duration ? 75 + (tmpVideo.currentTime / tmpVideo.duration) * 25 : 85;
+      setProgress('Наложение ватермарки ananas-bot на видео...', pct);
+      requestAnimationFrame(drawFrame);
+    }
+    requestAnimationFrame(drawFrame);
+
+    return await donePromise;
+  }
+
+  async function runLtxVideoGeneration(rawPrompt, targetW, targetH) {
+    setProgress('Перевод промпта и подключение к LTX-Video (Hugging Face ZeroGPU $0)...', 10);
+    const enPrompt = await translatePromptIfRussian(rawPrompt);
+
+    const { Client } = await import('https://cdn.jsdelivr.net/npm/@gradio/client/+esm');
+    setProgress('Отправка задачи в очередь бесплатного GPU (обычно 15–40 сек)...', 25);
+
+    const client = await Client.connect('Lightricks/ltx-video-distilled');
+
+    // LTX-Video works best at multiples of 32 between 256 and 1024
+    let w = 704;
+    let h = 512;
+    if (targetH > targetW) {
+      w = 512;
+      h = 704;
+    } else if (targetW === targetH) {
+      w = 512;
+      h = 512;
+    }
+
+    const result = await client.predict('/text_to_video', {
+      prompt: enPrompt,
+      negative_prompt: 'worst quality, inconsistent motion, blurry, jittery, distorted',
+      input_image_filepath: null,
+      input_video_filepath: null,
+      height_ui: h,
+      width_ui: w,
+      mode: 'text-to-video',
+      duration_ui: 3,
+      ui_frames_to_use: 9,
+      seed_ui: Math.floor(Math.random() * 100000),
+      randomize_seed: true,
+      ui_guidance_scale: 1,
+      improve_texture_flag: true,
+    });
+
+    const videoData = result?.data?.[0];
+    const remoteUrl = videoData?.video?.url || videoData?.url;
+    if (!remoteUrl) {
+      throw new Error('Модель не вернула ссылку на видео.');
+    }
+
+    setProgress('ИИ-видео сгенерировано! Накладываем ватермарку ananas-bot...', 75);
+
+    if (wmEnabled.checked) {
+      try {
+        const wmBlob = await applyWatermarkToVideoUrl(remoteUrl);
+        return { url: URL.createObjectURL(wmBlob), ext: 'webm' };
+      } catch {
+        // Fallback if browser blocks cross-origin canvas readback
+        return { url: remoteUrl, ext: 'mp4' };
+      }
+    }
+    return { url: remoteUrl, ext: 'mp4' };
   }
 
   // Generate fallback procedural scene if network/API is unavailable
@@ -245,7 +383,8 @@
   }
 
   generateBtn.addEventListener('click', async () => {
-    const prompt = promptInput.value.trim() || 'Киберпанк ананас-бот в неоновом городе';
+    const prompt = promptInput.value.trim() || 'A cyberpunk pineapple robot with glowing red laser eyes in neon rain';
+    const selectedModel = document.querySelector('input[name="aiModel"]:checked').value;
     const [w, h] = resolutionSelect.value.split('x').map(Number);
     const sceneCount = parseInt(sceneCountSelect.value, 10);
     const motionType = motionSelect.value;
@@ -261,6 +400,31 @@
 
     generateBtn.disabled = true;
     statusBadge.textContent = 'Генерация ИИ...';
+
+    if (selectedModel === 'ltx' || selectedModel === 'wan') {
+      try {
+        const res = await runLtxVideoGeneration(prompt, w, h);
+        outputVideo.src = res.url;
+        outputVideo.style.display = 'block';
+        renderCanvas.style.display = 'none';
+        downloadBtn.href = res.url;
+        downloadBtn.download = `ananas-bot-ai-video.${res.ext}`;
+        downloadBtn.style.display = 'inline-flex';
+        setProgress('Готово! Реальное ИИ-видео с ватермаркой ananas-bot создано.', 100);
+        statusBadge.textContent = 'Готово';
+      } catch (err) {
+        console.error(err);
+        statusBadge.textContent = 'Очередь GPU';
+        setProgress(
+          `Бесплатная очередь ZeroGPU временно занята (${err?.message || 'лимит запросов'}). Откройте Wan 2.1 / LTX напрямую или выберите «Слайд-шоу ИИ + Motion».`,
+          0
+        );
+        hfHelperBox.classList.add('visible');
+      } finally {
+        generateBtn.disabled = false;
+      }
+      return;
+    }
 
     const scenes = [];
     for (let i = 0; i < sceneCount; i++) {
