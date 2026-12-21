@@ -120,19 +120,12 @@
     progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
   }
 
-  async function translatePromptIfRussian(text) {
-    if (!/[а-яА-ЯёЁ]/.test(text)) return text;
-    try {
-      const res = await fetch(
-        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=ru|en`
-      );
-      if (!res.ok) return text;
-      const data = await res.json();
-      const translated = data?.responseData?.translatedText;
-      return translated && translated.trim() ? translated.trim() : text;
-    } catch {
-      return text;
-    }
+  const hfTokenInput = document.getElementById('hfTokenInput');
+  if (hfTokenInput) {
+    hfTokenInput.value = localStorage.getItem('ananas_hf_token') || '';
+    hfTokenInput.addEventListener('input', () => {
+      localStorage.setItem('ananas_hf_token', hfTokenInput.value.trim());
+    });
   }
 
   async function applyWatermarkToVideoUrl(videoUrl) {
@@ -203,13 +196,16 @@
   }
 
   async function runLtxVideoGeneration(rawPrompt, targetW, targetH) {
-    setProgress('Перевод промпта и подключение к LTX-Video (Hugging Face ZeroGPU $0)...', 10);
-    const enPrompt = await translatePromptIfRussian(rawPrompt);
+    setProgress('Подключение к LTX-Video (Hugging Face ZeroGPU $0)...', 10);
+    const hfToken = hfTokenInput ? hfTokenInput.value.trim() : '';
 
     const { Client } = await import('https://cdn.jsdelivr.net/npm/@gradio/client/+esm');
     setProgress('Отправка задачи в очередь бесплатного GPU (обычно 15–40 сек)...', 25);
 
-    const client = await Client.connect('Lightricks/ltx-video-distilled');
+    const client = await Client.connect(
+      'Lightricks/ltx-video-distilled',
+      hfToken ? { token: hfToken } : {}
+    );
 
     // LTX-Video works best at multiples of 32 between 256 and 1024
     let w = 704;
@@ -223,7 +219,7 @@
     }
 
     const result = await client.predict('/text_to_video', {
-      prompt: enPrompt,
+      prompt: rawPrompt,
       negative_prompt: 'worst quality, inconsistent motion, blurry, jittery, distorted',
       input_image_filepath: null,
       input_video_filepath: null,
