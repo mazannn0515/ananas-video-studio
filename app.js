@@ -60,10 +60,13 @@
 
   // --- Tab 1 Controls ---
   const promptInput = document.getElementById('promptInput');
-  const modelRadios = document.querySelectorAll('input[name="aiModel"]');
-  const modelOptions = document.querySelectorAll('.model-option');
+  const modeT2VBtn = document.getElementById('modeT2VBtn');
+  const modeI2VBtn = document.getElementById('modeI2VBtn');
+  const i2vUploadBox = document.getElementById('i2vUploadBox');
+  const i2vImageInput = document.getElementById('i2vImageInput');
+
+  const modelCards = document.querySelectorAll('.model-card');
   const puterModelBox = document.getElementById('puterModelBox');
-  const puterModelSelect = document.getElementById('puterModelSelect');
   const puterDuration = document.getElementById('puterDuration');
   const puterTestMode = document.getElementById('puterTestMode');
   const puterAuthStatus = document.getElementById('puterAuthStatus');
@@ -72,6 +75,10 @@
   const hfTokenInput = document.getElementById('hfTokenInput');
   const hfHelperBox = document.getElementById('hfHelperBox');
   const resolutionSelect = document.getElementById('resolutionSelect');
+
+  let currentTaskMode = 't2v';
+  let selectedProvider = 'puter';
+  let selectedModelId = 'seedance-2-0-mini';
 
   const wmEnabled = document.getElementById('wmEnabled');
   const wmPosition = document.getElementById('wmPosition');
@@ -93,21 +100,29 @@
   const exportHint = document.getElementById('exportHint');
   const historyStrip = document.getElementById('historyStrip');
 
+  [modeT2VBtn, modeI2VBtn].forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentTaskMode = btn.dataset.mode;
+      modeT2VBtn.classList.toggle('active', currentTaskMode === 't2v');
+      modeI2VBtn.classList.toggle('active', currentTaskMode === 'i2v');
+      i2vUploadBox.style.display = currentTaskMode === 'i2v' ? 'block' : 'none';
+    });
+  });
+
   document.querySelectorAll('.chip-btn').forEach((chip) => {
     chip.addEventListener('click', () => {
       promptInput.value = chip.dataset.prompt;
     });
   });
 
-  modelRadios.forEach((radio) => {
-    radio.addEventListener('change', () => {
-      modelOptions.forEach((opt) => {
-        opt.classList.toggle('selected', opt.querySelector('input').checked);
-      });
-      const val = document.querySelector('input[name="aiModel"]:checked').value;
-      puterModelBox.style.display = val === 'puter' ? 'block' : 'none';
-      hfTokenBox.style.display = val === 'ltx' ? 'block' : 'none';
-      hfHelperBox.classList.toggle('visible', val === 'wan');
+  modelCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      modelCards.forEach((c) => c.classList.toggle('selected', c === card));
+      selectedProvider = card.dataset.provider;
+      selectedModelId = card.dataset.model;
+      puterModelBox.style.display = selectedProvider === 'puter' ? 'block' : 'none';
+      hfTokenBox.style.display = selectedProvider === 'ltx' ? 'block' : 'none';
+      hfHelperBox.classList.toggle('visible', selectedProvider === 'wan');
     });
   });
 
@@ -289,18 +304,38 @@
     statusBadge.className = 'free-tag';
   }
 
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
   // --- Generate Button ---
   generateBtn.addEventListener('click', async () => {
     const prompt =
       promptInput.value.trim() ||
       'Cyberpunk pineapple robot with glowing red laser eyes walking in neon rain, cinematic';
-    const selectedModel = document.querySelector('input[name="aiModel"]:checked').value;
     const size = resolutionSelect.value;
 
-    if (selectedModel === 'wan') {
+    if (selectedProvider === 'wan') {
       hfHelperBox.classList.add('visible');
       window.open('https://huggingface.co/spaces/Wan-AI/Wan2.1', '_blank', 'noopener');
       return;
+    }
+
+    let inputRefDataUri = null;
+    if (currentTaskMode === 'i2v') {
+      const file = i2vImageInput?.files?.[0];
+      if (!file) {
+        statusBadge.textContent = 'Нет фото';
+        statusBadge.className = 'free-tag warn';
+        setProgress('В режиме «Оживить фото» выберите стартовую картинку.', 0);
+        return;
+      }
+      inputRefDataUri = await readFileAsDataUrl(file);
     }
 
     renderCanvas.style.display = 'none';
@@ -311,7 +346,7 @@
     statusBadge.textContent = 'Генерация...';
     statusBadge.className = 'free-tag warn';
 
-    if (selectedModel === 'puter') {
+    if (selectedProvider === 'puter') {
       try {
         if (typeof puter === 'undefined' || !puter?.ai?.txt2vid) {
           throw new Error('Puter SDK не загрузился.');
@@ -322,7 +357,10 @@
           await refreshPuterAuth();
         }
 
-        const model = puterModelSelect.value;
+        let model = selectedModelId;
+        if (currentTaskMode === 'i2v' && model === 'wan-ai/wan2.7-t2v') {
+          model = 'wan-ai/wan2.7-i2v';
+        }
         const seconds = parseInt(puterDuration.value, 10) || 4;
         const testMode = puterTestMode.checked;
 
@@ -333,14 +371,17 @@
           setProgress(`Нейросеть ${model} рендерит видео (${elapsed} сек)...`, Math.min(74, 20 + elapsed * 0.7));
         }, 2000);
 
+        const opts = {
+          model,
+          seconds,
+          size,
+          test_mode: testMode,
+        };
+        if (inputRefDataUri) opts.input_reference = inputRefDataUri;
+
         let videoEl;
         try {
-          videoEl = await puter.ai.txt2vid(prompt, {
-            model,
-            seconds,
-            size,
-            test_mode: testMode,
-          });
+          videoEl = await puter.ai.txt2vid(prompt, opts);
         } finally {
           clearInterval(ticker);
         }
@@ -360,7 +401,7 @@
     }
 
     // LTX-Video Hugging Face ZeroGPU
-    if (selectedModel === 'ltx') {
+    if (selectedProvider === 'ltx') {
       try {
         setProgress('Подключение к LTX-Video (Hugging Face ZeroGPU)...', 12);
         const hfToken = hfTokenInput ? hfTokenInput.value.trim() : '';

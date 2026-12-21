@@ -42,6 +42,19 @@
           </div>
 
           <div class="field">
+            <label>Что вы хотите сделать?</label>
+            <div class="mode-pills">
+              <button type="button" id="modeT2VBtn" class="mode-pill active" data-mode="t2v">🎬 Видео из текста</button>
+              <button type="button" id="modeI2VBtn" class="mode-pill" data-mode="i2v">🖼️ Оживить фото</button>
+            </div>
+          </div>
+
+          <div id="i2vUploadBox" class="field" style="display:none;">
+            <label for="i2vImageInput">Стартовая картинка (для оживления)</label>
+            <input type="file" id="i2vImageInput" accept="image/*" style="width:100%; background:var(--bg-input); border:1px solid var(--border-subtle); border-radius:8px; padding:8px; color:var(--text-secondary); font-size:13px;" />
+          </div>
+
+          <div class="field">
             <label for="promptInput">Описание сцены (Промпт)</label>
             <textarea id="promptInput" placeholder="Опишите сюжет, движение камеры и стиль (например: Cyberpunk pineapple robot with glowing red laser eyes walking in neon rain, cinematic 4k)..."></textarea>
             <div class="preset-chips">
@@ -53,40 +66,47 @@
           </div>
 
           <div class="field">
-            <label>Провайдер ИИ ($0)</label>
-            <div class="model-list" id="modelList">
-              <label class="model-option selected">
-                <input type="radio" name="aiModel" value="puter" checked />
-                <div class="model-info">
-                  <div class="model-name">
-                    <span>Puter AI (Wan 2.7 / Veo 3 / Seedance)</span>
-                    <span class="model-badge">$0 Без ключа</span>
-                  </div>
-                  <div class="model-desc">Настоящие видео-модели. Вход в бесплатный аккаунт Puter за 1 клик (без карты).</div>
-                </div>
-              </label>
+            <label>Выберите модель ИИ</label>
+            <div class="model-grid" id="modelGrid">
+              <button type="button" class="model-card selected" data-provider="puter" data-model="seedance-2-0-mini">
+                <div class="model-card-title"><span>Seedance 2.0 Mini</span><span class="model-badge">Быстрая</span></div>
+                <div class="model-card-sub">ByteDance • Дешевле по кредитам</div>
+              </button>
 
-              <label class="model-option">
-                <input type="radio" name="aiModel" value="ltx" />
-                <div class="model-info">
-                  <div class="model-name">
-                    <span>LTX-Video AI (Hugging Face)</span>
-                    <span class="model-badge hf">ZeroGPU $0</span>
-                  </div>
-                  <div class="model-desc">Open-source видео-нейросеть Lightricks (нужен бесплатный токен HF).</div>
-                </div>
-              </label>
+              <button type="button" class="model-card" data-provider="puter" data-model="wan-ai/wan2.7-t2v">
+                <div class="model-card-title"><span>Wan 2.7</span><span class="model-badge">Звук</span></div>
+                <div class="model-card-sub">Alibaba • Топ качество + аудио</div>
+              </button>
 
-              <label class="model-option">
-                <input type="radio" name="aiModel" value="wan" />
-                <div class="model-info">
-                  <div class="model-name">
-                    <span>Wan 2.1 (Hugging Face Space)</span>
-                    <span class="model-badge hf">ZeroGPU $0</span>
-                  </div>
-                  <div class="model-desc">Открыть бесплатный интерфейс Wan 2.1 на Hugging Face.</div>
-                </div>
-              </label>
+              <button type="button" class="model-card" data-provider="puter" data-model="togetherai:google/veo-3.1-lite">
+                <div class="model-card-title"><span>Google Veo 3.1 Lite</span><span class="model-badge">Звук</span></div>
+                <div class="model-card-sub">Google • Кинематограф + аудио</div>
+              </button>
+
+              <button type="button" class="model-card" data-provider="puter" data-model="kling-4.0-flash">
+                <div class="model-card-title"><span>Kling 4.0 Flash</span><span class="model-badge">Звук</span></div>
+                <div class="model-card-sub">Kuaishou • Быстрый рендер</div>
+              </button>
+
+              <button type="button" class="model-card" data-provider="puter" data-model="minimax-hailuo-2.3-fast">
+                <div class="model-card-title"><span>MiniMax Hailuo 2.3</span><span class="model-badge">Fast</span></div>
+                <div class="model-card-sub">MiniMax • Плавная динамика</div>
+              </button>
+
+              <button type="button" class="model-card" data-provider="puter" data-model="vidu/vidu-q3-turbo">
+                <div class="model-card-title"><span>Vidu Q3 Turbo</span><span class="model-badge">Turbo</span></div>
+                <div class="model-card-sub">ShengShu • Быстрые клипы</div>
+              </button>
+
+              <button type="button" class="model-card" data-provider="ltx" data-model="ltx-video">
+                <div class="model-card-title"><span>LTX-Video AI</span><span class="model-badge hf">HF $0</span></div>
+                <div class="model-card-sub">ZeroGPU • Бесплатно с HF токеном</div>
+              </button>
+
+              <button type="button" class="model-card" data-provider="wan" data-model="wan-hf">
+                <div class="model-card-title"><span>Wan 2.1 Space</span><span class="model-badge hf">HF $0</span></div>
+                <div class="model-card-sub">Открыть на Hugging Face бесплатно</div>
+              </button>
             </div>
 
             <!-- Puter Controls -->
@@ -94,17 +114,6 @@
               <div class="auth-bar">
                 <span id="puterAuthStatus">Статус Puter: проверка...</span>
                 <button type="button" id="puterAuthBtn" class="btn-secondary btn-xs">Войти в Puter</button>
-              </div>
-              <div class="field">
-                <label for="puterModelSelect">Нейросеть</label>
-                <select id="puterModelSelect">
-                  <option value="wan-ai/wan2.7-t2v" selected>Wan 2.7 Text-to-Video (со звуком)</option>
-                  <option value="seedance-2-0-mini">ByteDance Seedance 2.0 Mini (быстрая)</option>
-                  <option value="togetherai:google/veo-3.1-lite">Google Veo 3.1 Lite (со звуком)</option>
-                  <option value="kling-4.0-flash">Kling 4.0 Flash (со звуком)</option>
-                  <option value="minimax-hailuo-2.3-fast">MiniMax Hailuo 2.3 Fast</option>
-                  <option value="vidu/vidu-q3-turbo">Vidu Q3 Turbo</option>
-                </select>
               </div>
               <div class="row-2">
                 <div class="field" style="margin-bottom:0;">
