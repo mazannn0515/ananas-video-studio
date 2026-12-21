@@ -7,6 +7,7 @@
   <meta name="description" content="Бесплатный генератор видео на ИИ без баланса ($0), с автоматической ватермаркой ananas-bot и конфигами для бесплатных серверов 24/7." />
   <link rel="icon" href="watermark-small.png" type="image/webp" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://js.puter.com/v2/"></script>
 </head>
 <body>
   <header class="app-header">
@@ -53,16 +54,27 @@
           </div>
 
           <div class="field">
-            <label>Бесплатная модель ИИ ($0)</label>
+            <label>Бесплатный провайдер и модель ИИ ($0)</label>
             <div class="model-list" id="modelList">
               <label class="model-option selected">
-                <input type="radio" name="aiModel" value="ltx" checked />
+                <input type="radio" name="aiModel" value="puter" checked />
                 <div class="model-info">
                   <div class="model-name">
-                    <span>LTX-Video AI (Реальное видео)</span>
-                    <span class="model-badge">$0 ZeroGPU</span>
+                    <span>Puter AI (Wan 2.7 / Veo 3 / Seedance)</span>
+                    <span class="model-badge">$0 Без API-ключа</span>
                   </div>
-                  <div class="model-desc">Настоящая нейросеть Text-to-Video (Lightricks). Создаёт живое видео по тексту + накладывает ватермарку ananas-bot.</div>
+                  <div class="model-desc">Лучшие нейросети для реального видео. Нужен только бесплатный вход в Puter (без карты).</div>
+                </div>
+              </label>
+
+              <label class="model-option">
+                <input type="radio" name="aiModel" value="ltx" />
+                <div class="model-info">
+                  <div class="model-name">
+                    <span>LTX-Video AI (Hugging Face ZeroGPU)</span>
+                    <span class="model-badge hf">ZeroGPU $0</span>
+                  </div>
+                  <div class="model-desc">Бесплатная open-source модель Lightricks (нужен бесплатный HF токен).</div>
                 </div>
               </label>
 
@@ -70,10 +82,10 @@
                 <input type="radio" name="aiModel" value="wan" />
                 <div class="model-info">
                   <div class="model-name">
-                    <span>Wan 2.1 / 2.2 (Hugging Face)</span>
+                    <span>Wan 2.1 (Hugging Face Space)</span>
                     <span class="model-badge hf">ZeroGPU $0</span>
                   </div>
-                  <div class="model-desc">Мощная open-source Text-to-Video модель на бесплатных GPU Hugging Face.</div>
+                  <div class="model-desc">Открыть бесплатный интерфейс Wan 2.1 на Hugging Face.</div>
                 </div>
               </label>
 
@@ -82,14 +94,24 @@
                 <div class="model-info">
                   <div class="model-name">
                     <span>Слайд-шоу ИИ + Motion</span>
-                    <span class="model-badge">$0 Офлайн-резерв</span>
+                    <span class="model-badge">Резерв</span>
                   </div>
-                  <div class="model-desc">Генерирует серию картинок и анимирует их камерой (запасной вариант, если GPU очередь занята).</div>
+                  <div class="model-desc">Запасной вариант (анимированные сцены, если квоты исчерпаны).</div>
                 </div>
               </label>
             </div>
 
-            <div id="hfTokenBox" class="watermark-box" style="margin-top: 10px; margin-bottom: 0; padding: 12px;">
+            <div id="puterModelBox" class="field" style="margin-top: 10px; margin-bottom: 0;">
+              <label for="puterModelSelect">Модель в Puter AI</label>
+              <select id="puterModelSelect">
+                <option value="wan-ai/wan2.7-t2v" selected>Wan 2.7 Text-to-Video (со звуком)</option>
+                <option value="seedance-2-0-mini">ByteDance Seedance 2.0 Mini (быстрая)</option>
+                <option value="togetherai:google/veo-3.1-lite">Google Veo 3.1 Lite (со звуком)</option>
+                <option value="vidu/vidu-q3-turbo">Vidu Q3 Turbo</option>
+              </select>
+            </div>
+
+            <div id="hfTokenBox" class="watermark-box" style="display:none; margin-top: 10px; margin-bottom: 0; padding: 12px;">
               <label for="hfTokenInput" style="display:flex; justify-content:space-between; font-size:12.5px; color:var(--text-secondary); margin-bottom:6px;">
                 <span>Бесплатный токен Hugging Face (для ZeroGPU)</span>
                 <a href="https://huggingface.co/settings/tokens/new?tokenType=read" target="_blank" rel="noopener" style="color:var(--accent-amber); text-decoration:none;">Получить за $0 ↗</a>

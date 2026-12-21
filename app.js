@@ -94,13 +94,19 @@
     });
   });
 
-  // Model radio styling & HF helper
+  const puterModelBox = document.getElementById('puterModelBox');
+  const puterModelSelect = document.getElementById('puterModelSelect');
+  const hfTokenBox = document.getElementById('hfTokenBox');
+
+  // Model radio styling & helper boxes
   modelRadios.forEach((radio) => {
     radio.addEventListener('change', () => {
       modelOptions.forEach((opt) => {
         opt.classList.toggle('selected', opt.querySelector('input').checked);
       });
       const val = document.querySelector('input[name="aiModel"]:checked').value;
+      if (puterModelBox) puterModelBox.style.display = val === 'puter' ? 'block' : 'none';
+      if (hfTokenBox) hfTokenBox.style.display = val === 'ltx' ? 'block' : 'none';
       hfHelperBox.classList.toggle('visible', val === 'wan');
     });
   });
@@ -396,6 +402,69 @@
 
     generateBtn.disabled = true;
     statusBadge.textContent = 'Генерация ИИ...';
+
+    if (selectedModel === 'puter') {
+      try {
+        if (typeof puter === 'undefined' || !puter?.ai?.txt2vid) {
+          throw new Error('Puter SDK не загрузился. Проверьте интернет или отключите блокировщик.');
+        }
+        const puterModel = puterModelSelect ? puterModelSelect.value : 'wan-ai/wan2.7-t2v';
+        setProgress(`Подключение к Puter AI (${puterModel})... При первом запуске войдите в бесплатный аккаунт Puter.`, 15);
+
+        let elapsed = 0;
+        const ticker = setInterval(() => {
+          elapsed += 2;
+          const pct = Math.min(72, 20 + elapsed * 0.8);
+          setProgress(`Генерация видео в ${puterModel} (${elapsed} сек)...`, pct);
+        }, 2000);
+
+        let videoEl;
+        try {
+          videoEl = await puter.ai.txt2vid(prompt, {
+            model: puterModel,
+            seconds: 4,
+          });
+        } finally {
+          clearInterval(ticker);
+        }
+
+        const remoteUrl = videoEl?.src || String(videoEl);
+        if (!remoteUrl) throw new Error('Провайдер не вернул видео.');
+
+        setProgress('Видео готово! Накладываем ватермарку ananas-bot...', 78);
+        let finalUrl = remoteUrl;
+        let ext = 'mp4';
+
+        if (wmEnabled.checked) {
+          try {
+            const wmBlob = await applyWatermarkToVideoUrl(remoteUrl);
+            finalUrl = URL.createObjectURL(wmBlob);
+            ext = 'webm';
+          } catch {
+            finalUrl = remoteUrl;
+          }
+        }
+
+        outputVideo.src = finalUrl;
+        outputVideo.style.display = 'block';
+        renderCanvas.style.display = 'none';
+        downloadBtn.href = finalUrl;
+        downloadBtn.download = `ananas-bot-ai-video.${ext}`;
+        downloadBtn.style.display = 'inline-flex';
+        setProgress('Готово! Настоящее ИИ-видео с ватермаркой ananas-bot создано.', 100);
+        statusBadge.textContent = 'Готово';
+      } catch (err) {
+        console.error(err);
+        statusBadge.textContent = 'Ошибка провайдера';
+        setProgress(
+          `Puter AI: ${err?.message || err?.code || 'не удалось сгенерировать видео (проверьте вход в бесплатный аккаунт Puter или баланс бесплатных кредитов)'}.`,
+          0
+        );
+      } finally {
+        generateBtn.disabled = false;
+      }
+      return;
+    }
 
     if (selectedModel === 'ltx' || selectedModel === 'wan') {
       try {
