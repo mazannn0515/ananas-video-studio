@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ananas Video Studio — Бесплатный ИИ генератор видео ($0)</title>
-  <meta name="description" content="Бесплатный генератор видео на ИИ без баланса ($0), с автоматической ватермаркой ananas-bot и конфигами для бесплатных серверов 24/7." />
-  <link rel="icon" href="watermark-small.png" type="image/webp" />
+  <meta name="description" content="Бесплатный генератор видео на ИИ (Wan 2.7, Veo 3, Seedance, Kling, LTX-Video) с ватермаркой ananas-bot и бесплатным хостингом 24/7." />
+  <link rel="icon" href="watermark-small.png" type="image/png" />
   <link rel="stylesheet" href="styles.css" />
   <script src="https://js.puter.com/v2/"></script>
 </head>
@@ -17,7 +17,7 @@
         <div class="brand-text">
           <h1>Ananas Video Studio</h1>
           <div class="brand-sub">
-            <span>Генератор видео + Ватермарка</span>
+            <span>Реальное ИИ-видео + Ватермарка</span>
             <span class="free-tag">БАЛАНС: $0 / FREE</span>
           </div>
         </div>
@@ -32,38 +32,37 @@
   </header>
 
   <main class="main-container">
-    <!-- TAB 1: AI VIDEO GENERATOR -->
+    <!-- TAB 1: CREATE VIDEO -->
     <section id="tab-create" class="tab-panel active">
       <div class="studio-grid">
-        <!-- Left Controls -->
         <div class="panel">
           <div class="panel-title">
-            <span>Настройки генерации</span>
+            <span>Студия генерации</span>
             <span class="free-tag">Без карты</span>
           </div>
 
           <div class="field">
-            <label for="promptInput">Описание видео (Промпт)</label>
-            <textarea id="promptInput" placeholder="Например: Киберпанк город ночью под неоновым дождём, летающие машины, кинематографично..."></textarea>
+            <label for="promptInput">Описание сцены (Промпт)</label>
+            <textarea id="promptInput" placeholder="Опишите сюжет, движение камеры и стиль (например: Cyberpunk pineapple robot with glowing red laser eyes walking in neon rain, cinematic 4k)..."></textarea>
             <div class="preset-chips">
-              <button type="button" class="chip-btn" data-prompt="Киберпанк мегаполис ночью под дождём, неон, летающие авто">🌃 Киберпанк</button>
-              <button type="button" class="chip-btn" data-prompt="Космонавт летит сквозь яркую туманность, звёзды, 4k">🚀 Космос</button>
-              <button type="button" class="chip-btn" data-prompt="Робот-ананас с красными лазерными глазами в стиле аниме">🍍 Ананас-бот</button>
-              <button type="button" class="chip-btn" data-prompt="Закат над океаном, волны, золотой свет, дрон съёмка">🌊 Океан</button>
+              <button type="button" class="chip-btn" data-prompt="Cyberpunk pineapple robot with glowing red laser eyes walking in neon rain, cinematic">🍍 Ананас-бот</button>
+              <button type="button" class="chip-btn" data-prompt="Futuristic neon city at night, flying cars, heavy rain, drone tracking shot">🌃 Киберпанк</button>
+              <button type="button" class="chip-btn" data-prompt="Astronaut floating through a glowing cosmic nebula, stars, slow motion">🚀 Космос</button>
+              <button type="button" class="chip-btn" data-prompt="Golden sunset over ocean waves, aerial drone shot, dramatic clouds">🌊 Океан</button>
             </div>
           </div>
 
           <div class="field">
-            <label>Бесплатный провайдер и модель ИИ ($0)</label>
+            <label>Провайдер ИИ ($0)</label>
             <div class="model-list" id="modelList">
               <label class="model-option selected">
                 <input type="radio" name="aiModel" value="puter" checked />
                 <div class="model-info">
                   <div class="model-name">
                     <span>Puter AI (Wan 2.7 / Veo 3 / Seedance)</span>
-                    <span class="model-badge">$0 Без API-ключа</span>
+                    <span class="model-badge">$0 Без ключа</span>
                   </div>
-                  <div class="model-desc">Лучшие нейросети для реального видео. Нужен только бесплатный вход в Puter (без карты).</div>
+                  <div class="model-desc">Настоящие видео-модели. Вход в бесплатный аккаунт Puter за 1 клик (без карты).</div>
                 </div>
               </label>
 
@@ -71,10 +70,10 @@
                 <input type="radio" name="aiModel" value="ltx" />
                 <div class="model-info">
                   <div class="model-name">
-                    <span>LTX-Video AI (Hugging Face ZeroGPU)</span>
+                    <span>LTX-Video AI (Hugging Face)</span>
                     <span class="model-badge hf">ZeroGPU $0</span>
                   </div>
-                  <div class="model-desc">Бесплатная open-source модель Lightricks (нужен бесплатный HF токен).</div>
+                  <div class="model-desc">Open-source видео-нейросеть Lightricks (нужен бесплатный токен HF).</div>
                 </div>
               </label>
 
@@ -88,39 +87,54 @@
                   <div class="model-desc">Открыть бесплатный интерфейс Wan 2.1 на Hugging Face.</div>
                 </div>
               </label>
+            </div>
 
-              <label class="model-option">
-                <input type="radio" name="aiModel" value="pollinations" />
-                <div class="model-info">
-                  <div class="model-name">
-                    <span>Слайд-шоу ИИ + Motion</span>
-                    <span class="model-badge">Резерв</span>
-                  </div>
-                  <div class="model-desc">Запасной вариант (анимированные сцены, если квоты исчерпаны).</div>
+            <!-- Puter Controls -->
+            <div id="puterModelBox" class="sub-box">
+              <div class="auth-bar">
+                <span id="puterAuthStatus">Статус Puter: проверка...</span>
+                <button type="button" id="puterAuthBtn" class="btn-secondary btn-xs">Войти в Puter</button>
+              </div>
+              <div class="field">
+                <label for="puterModelSelect">Нейросеть</label>
+                <select id="puterModelSelect">
+                  <option value="wan-ai/wan2.7-t2v" selected>Wan 2.7 Text-to-Video (со звуком)</option>
+                  <option value="seedance-2-0-mini">ByteDance Seedance 2.0 Mini (быстрая)</option>
+                  <option value="togetherai:google/veo-3.1-lite">Google Veo 3.1 Lite (со звуком)</option>
+                  <option value="kling-4.0-flash">Kling 4.0 Flash (со звуком)</option>
+                  <option value="minimax-hailuo-2.3-fast">MiniMax Hailuo 2.3 Fast</option>
+                  <option value="vidu/vidu-q3-turbo">Vidu Q3 Turbo</option>
+                </select>
+              </div>
+              <div class="row-2">
+                <div class="field" style="margin-bottom:0;">
+                  <label for="puterDuration">Длительность</label>
+                  <select id="puterDuration">
+                    <option value="4" selected>4 секунды</option>
+                    <option value="5">5 секунд</option>
+                    <option value="6">6 секунд</option>
+                  </select>
                 </div>
-              </label>
+                <div class="field" style="margin-bottom:0; display:flex; align-items:flex-end;">
+                  <label class="toggle-switch" style="margin-bottom:8px;">
+                    <input type="checkbox" id="puterTestMode" />
+                    <span>Тест-режим ($0)</span>
+                  </label>
+                </div>
+              </div>
             </div>
 
-            <div id="puterModelBox" class="field" style="margin-top: 10px; margin-bottom: 0;">
-              <label for="puterModelSelect">Модель в Puter AI</label>
-              <select id="puterModelSelect">
-                <option value="wan-ai/wan2.7-t2v" selected>Wan 2.7 Text-to-Video (со звуком)</option>
-                <option value="seedance-2-0-mini">ByteDance Seedance 2.0 Mini (быстрая)</option>
-                <option value="togetherai:google/veo-3.1-lite">Google Veo 3.1 Lite (со звуком)</option>
-                <option value="vidu/vidu-q3-turbo">Vidu Q3 Turbo</option>
-              </select>
-            </div>
-
-            <div id="hfTokenBox" class="watermark-box" style="display:none; margin-top: 10px; margin-bottom: 0; padding: 12px;">
-              <label for="hfTokenInput" style="display:flex; justify-content:space-between; font-size:12.5px; color:var(--text-secondary); margin-bottom:6px;">
-                <span>Бесплатный токен Hugging Face (для ZeroGPU)</span>
+            <!-- HF Token Box -->
+            <div id="hfTokenBox" class="sub-box" style="display:none;">
+              <label for="hfTokenInput">
+                <span>Бесплатный токен Hugging Face</span>
                 <a href="https://huggingface.co/settings/tokens/new?tokenType=read" target="_blank" rel="noopener" style="color:var(--accent-amber); text-decoration:none;">Получить за $0 ↗</a>
               </label>
-              <input type="password" id="hfTokenInput" placeholder="hf_... (без токена бесплатная очередь часто занята)" style="width:100%; background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:6px; color:var(--text-primary); padding:8px 10px; font-size:13px;" />
+              <input type="password" id="hfTokenInput" placeholder="hf_... (создаётся за 10 сек без карты)" />
             </div>
 
             <div id="hfHelperBox" class="hf-helper">
-              <strong>Как использовать Wan 2.1 за $0:</strong> Откройте бесплатный Hugging Face Space ниже, сгенерируйте видео и перетащите его во вкладку <strong>«💧 Ватермарка»</strong>, чтобы наложить ваш логотип <code>ananas-bot</code>!
+              <strong>Как использовать Wan 2.1 за $0:</strong> Откройте Space ниже, сгенерируйте клип и перетащите его во вкладку <strong>«💧 Ватермарка»</strong> для наложения <code>ananas-bot</code>.
               <div class="hf-links">
                 <a href="https://huggingface.co/spaces/Wan-AI/Wan2.1" target="_blank" rel="noopener" class="btn-secondary">Открыть Wan 2.1 ↗</a>
                 <a href="https://huggingface.co/spaces/Lightricks/ltx-video-distilled" target="_blank" rel="noopener" class="btn-secondary">Открыть LTX-Video ↗</a>
@@ -128,46 +142,17 @@
             </div>
           </div>
 
-          <div class="row-2">
-            <div class="field">
-              <label for="resolutionSelect">Формат видео</label>
-              <select id="resolutionSelect">
-                <option value="1280x720">16:9 (1280×720 HD)</option>
-                <option value="720x1280">9:16 (Shorts / TikTok)</option>
-                <option value="720x720">1:1 (Квадрат)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="sceneCountSelect">Кол-во сцен</label>
-              <select id="sceneCountSelect">
-                <option value="3">3 сцены (~9 сек)</option>
-                <option value="4" selected>4 сцены (~12 сек)</option>
-                <option value="6">6 сцен (~18 сек)</option>
-              </select>
-            </div>
+          <div class="field">
+            <label for="resolutionSelect">Формат видео</label>
+            <select id="resolutionSelect">
+              <option value="1280x720" selected>16:9 (1280×720 HD)</option>
+              <option value="720x1280">9:16 (720×1280 Shorts / TikTok)</option>
+              <option value="720x720">1:1 (720×720 Квадрат)</option>
+            </select>
           </div>
 
-          <div class="row-2">
-            <div class="field">
-              <label for="motionSelect">Движение камеры</label>
-              <select id="motionSelect">
-                <option value="dynamic" selected>Динамичный микс</option>
-                <option value="zoom-in">Плавный наезд (Zoom In)</option>
-                <option value="zoom-out">Отдаление (Zoom Out)</option>
-                <option value="pan">Панорама (Pan)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="captionToggle">Субтитры из промпта</label>
-              <select id="captionToggle">
-                <option value="off" selected>Выключены</option>
-                <option value="on">Показывать внизу</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Watermark Box -->
-          <div class="watermark-box">
+          <!-- Watermark Settings -->
+          <div class="sub-box">
             <div class="wm-header">
               <label class="toggle-switch">
                 <input type="checkbox" id="wmEnabled" checked />
@@ -195,18 +180,18 @@
               </div>
             </div>
 
-            <div class="field" style="margin-bottom: 0;">
+            <div class="field" style="margin-bottom:0;">
               <label for="wmOpacity">Прозрачность <span id="wmOpacityVal" class="mono-val">85%</span></label>
               <input type="range" id="wmOpacity" min="20" max="100" value="85" />
             </div>
           </div>
 
           <button id="generateBtn" class="btn-primary">
-            <span>⚡ Сгенерировать видео бесплатно</span>
+            <span>⚡ Сгенерировать видео</span>
           </button>
         </div>
 
-        <!-- Right Preview Stage -->
+        <!-- Right Stage -->
         <div class="panel">
           <div class="panel-title">
             <span>Предпросмотр и результат</span>
@@ -214,11 +199,11 @@
           </div>
 
           <div class="stage-wrapper">
-            <canvas id="renderCanvas" width="1280" height="720"></canvas>
+            <canvas id="renderCanvas" width="1280" height="720" style="display:none;"></canvas>
             <video id="outputVideo" controls playsinline></video>
             <div id="stagePlaceholder" class="stage-placeholder">
-              <img id="placeholderImg" src="watermark-small.png" alt="ananas-bot" />
-              <p>Введите описание слева и нажмите <strong>«Сгенерировать видео бесплатно»</strong>.<br/>Ватермарка <code>ananas-bot</code> добавится автоматически.</p>
+              <img src="watermark-small.png" alt="ananas-bot" class="hero-wm" />
+              <p>Выберите нейросеть (<strong>Wan 2.7</strong>, <strong>Veo 3</strong>, <strong>Seedance</strong> или <strong>LTX-Video</strong>) и нажмите <strong>«⚡ Сгенерировать видео»</strong>.<br/>Ватермарка <code>ananas-bot</code> добавится автоматически.</p>
             </div>
           </div>
 
@@ -232,16 +217,16 @@
             </div>
           </div>
 
-          <div id="sceneStrip" class="scene-strip"></div>
-
           <div class="stage-actions">
-            <div style="font-size: 13px; color: var(--text-secondary);">
-              Формат экспорта: <code>WebM (VP9/VP8)</code> • 30 FPS
-            </div>
-            <a id="downloadBtn" class="btn-secondary" style="display: none;" download="ananas-bot-video.webm">
-              ⬇️ Скачать видео (.webm)
+            <span id="exportHint" style="font-size: 12.5px; color: var(--text-secondary);">
+              Готовое видео можно скачать сразу с ватермаркой
+            </span>
+            <a id="downloadBtn" class="btn-secondary" style="display: none;" download="ananas-bot-video.mp4">
+              ⬇️ Скачать видео
             </a>
           </div>
+
+          <div id="historyStrip" class="history-strip"></div>
         </div>
       </div>
     </section>
@@ -251,20 +236,20 @@
       <div class="studio-grid">
         <div class="panel">
           <div class="panel-title">
-            <span>Наложение ватермарки на любое видео</span>
+            <span>Наложение ватермарки на видео</span>
           </div>
 
           <div class="dropzone" id="wmDropzone">
             <input type="file" id="wmVideoInput" accept="video/*" />
             <p style="font-weight: 600; margin-bottom: 4px;">Перетащите видео сюда или нажмите для выбора</p>
-            <p style="font-size: 12.5px; color: var(--text-secondary);">Поддерживаются MP4, WebM, MOV (например, видео из Wan 2.1 или LTX)</p>
+            <p style="font-size: 12.5px; color: var(--text-secondary);">MP4, WebM, MOV — обработка идёт локально в браузере ($0)</p>
           </div>
 
-          <div class="watermark-box">
+          <div class="sub-box">
             <div class="wm-header">
-              <span style="font-size: 13.5px; font-weight: 600;">Настройки логотипа ananas-bot</span>
-              <label class="btn-secondary" style="padding: 5px 10px; font-size: 12px; cursor: pointer;">
-                Загрузить свой PNG
+              <span style="font-size: 13px; font-weight: 600;">Логотип ananas-bot</span>
+              <label class="btn-secondary btn-xs" style="cursor: pointer;">
+                Свой PNG
                 <input type="file" id="customWmInput" accept="image/*" style="display: none;" />
               </label>
             </div>
@@ -307,13 +292,13 @@
             <canvas id="wmCanvas" width="1280" height="720"></canvas>
             <video id="wmOutputVideo" controls playsinline></video>
             <div id="wmPlaceholder" class="stage-placeholder">
-              <p>Выберите видеофайл слева — приложение прогонит его через Canvas с ватермаркой <code>ananas-bot</code> и отдаст готовый файл.</p>
+              <p>Выберите видеофайл слева — приложение наложит ватермарку <code>ananas-bot</code> и отдаст готовый ролик.</p>
             </div>
           </div>
 
           <div id="wmProgressWrap" class="progress-wrap">
             <div class="progress-meta">
-              <span id="wmProgressText">Обработка кадров...</span>
+              <span id="wmProgressText">Обработка...</span>
               <span id="wmProgressPct" class="mono-val">0%</span>
             </div>
             <div class="progress-track">
@@ -322,69 +307,65 @@
           </div>
 
           <div class="stage-actions">
-            <span style="font-size: 13px; color: var(--text-secondary);">Обработка идёт локально на вашем устройстве ($0)</span>
+            <span style="font-size: 12.5px; color: var(--text-secondary);">Без загрузки на сторонние серверы</span>
             <a id="wmDownloadBtn" class="btn-secondary" style="display: none;" download="ananas-bot-watermarked.webm">
-              ⬇️ Скачать видео с ватермаркой
+              ⬇️ Скачать с ватермаркой
             </a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: FREE SERVERS 24/7 & NIGHT SLEEP -->
+    <!-- TAB 3: SERVERS 24/7 -->
     <section id="tab-servers" class="tab-panel">
       <div class="servers-header">
-        <h2>Бесплатные серверы: 24/7 или выключение на ночь</h2>
-        <p>Поскольку ваш бюджет $0, вот проверенные бесплатные облачные платформы без привязки карты и готовое расписание, которое держит сервер онлайн днём и отключает ночью для экономии бесплатных часов.</p>
+        <h2>Бесплатные серверы: 24/7 или сон по ночам</h2>
+        <p>Ваш сайт уже работает 24/7 на GitHub Pages за $0. Если вы захотите поднять свой Python-бэкенд, используйте эти бесплатные платформы и расписание GitHub Actions.</p>
       </div>
 
       <div class="server-grid">
         <div class="server-card">
           <div>
-            <h3>1. Hugging Face Spaces</h3>
-            <div class="server-specs">2 vCPU • 16 GB RAM • $0 / мес</div>
-            <p>Идеально для Python/Docker бэкенда и ИИ-моделей. Бесплатный сервер засыпает только через 48 часов бездействия — с нашим keep-alive он работает 24/7.</p>
-          </div>
-          <a href="https://huggingface.co/new-space" target="_blank" rel="noopener" class="btn-secondary">Создать Space бесплатно ↗</a>
-        </div>
-
-        <div class="server-card">
-          <div>
-            <h3>2. Render.com (Free Tier)</h3>
-            <div class="server-specs">750 бесплатных часов/мес • $0</div>
-            <p>Засыпает через 15 минут простоя. Если настроить выключение на ночь (00:00–07:00), тратится ~510 часов в месяц — полностью укладывается в бесплатный лимит 750ч!</p>
-          </div>
-          <a href="https://dashboard.render.com/" target="_blank" rel="noopener" class="btn-secondary">Открыть Render ↗</a>
-        </div>
-
-        <div class="server-card">
-          <div>
-            <h3>3. GitHub Pages / Vercel</h3>
+            <h3>1. GitHub Pages (активен)</h3>
             <div class="server-specs">Безлимит 24/7 • $0 навсегда</div>
-            <p>Этот сайт работает прямо в браузере (Pollinations AI + Canvas), поэтому на GitHub Pages или Cloudflare Pages он вообще никогда не засыпает и стоит $0.</p>
+            <p>Фронтенд + Puter AI работают прямо в браузере, поэтому сайт никогда не засыпает и не требует оплаты.</p>
           </div>
           <a href="https://pages.github.com/" target="_blank" rel="noopener" class="btn-secondary">GitHub Pages ↗</a>
+        </div>
+
+        <div class="server-card">
+          <div>
+            <h3>2. Hugging Face Spaces</h3>
+            <div class="server-specs">2 vCPU • 16 GB RAM • $0 / мес</div>
+            <p>Готовый <code>Dockerfile</code> уже в репозитории. Бесплатный контейнер засыпает только после 48ч простоя.</p>
+          </div>
+          <a href="https://huggingface.co/new-space" target="_blank" rel="noopener" class="btn-secondary">Создать Space ↗</a>
+        </div>
+
+        <div class="server-card">
+          <div>
+            <h3>3. Render.com (Free Tier)</h3>
+            <div class="server-specs">750 бесплатных часов/мес • $0</div>
+            <p>С выключением на ночь (00:00–07:00) тратится ~510ч/мес — полностью укладывается в бесплатный лимит!</p>
+          </div>
+          <a href="https://dashboard.render.com/" target="_blank" rel="noopener" class="btn-secondary">Открыть Render ↗</a>
         </div>
       </div>
 
       <div class="schedule-box">
         <div class="panel-title">
           <span>Авто-расписание сервера (GitHub Actions Keep-Alive)</span>
-          <span class="free-tag">Готовый конфиг</span>
+          <span class="free-tag">Готовый YAML</span>
         </div>
-        <p style="font-size: 13.5px; color: var(--text-secondary);">Выберите режим работы сервера — файл <code>.github/workflows/keep-alive.yml</code> уже добавлен в папку проекта:</p>
-
         <div class="schedule-modes">
           <button type="button" id="schedNightBtn" class="btn-secondary" style="border-color: var(--accent-crimson);">🌙 Выключать на ночь (00:00 – 07:00)</button>
           <button type="button" id="sched247Btn" class="btn-secondary">⚡ Работать 24/7 без сна</button>
           <button type="button" id="copyCronBtn" class="btn-secondary">📋 Скопировать YAML</button>
         </div>
-
         <div class="field" style="max-width: 480px;">
           <label for="serverUrlInput">URL вашего сервера (Render или HF Space)</label>
           <input type="url" id="serverUrlInput" value="https://your-ananas-app.onrender.com/health" />
         </div>
-
         <pre id="cronCodeBlock" class="code-block"></pre>
       </div>
     </section>

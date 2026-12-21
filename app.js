@@ -13,11 +13,10 @@
     });
   });
 
-  // --- Shared Watermark Image ---
+  // --- Shared Watermark ---
   const defaultWmImg = new Image();
   defaultWmImg.crossOrigin = 'anonymous';
   defaultWmImg.src = 'watermark-small.png';
-
   let customWmImg = null;
 
   function getActiveWmImage(useCustom = false) {
@@ -34,7 +33,6 @@
 
     let x = pad;
     let y = pad;
-
     if (pos === 'bottom-right') {
       x = canvasW - targetW - pad;
       y = canvasH - targetH - pad;
@@ -43,9 +41,6 @@
       y = canvasH - targetH - pad;
     } else if (pos === 'top-right') {
       x = canvasW - targetW - pad;
-      y = pad;
-    } else if (pos === 'top-left') {
-      x = pad;
       y = pad;
     } else if (pos === 'center') {
       x = Math.round((canvasW - targetW) / 2);
@@ -58,15 +53,25 @@
     ctx.restore();
   }
 
-  // --- Tab 1: AI Video Generator ---
+  function getSupportedMimeType() {
+    const types = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    return types.find((t) => MediaRecorder.isTypeSupported(t)) || 'video/webm';
+  }
+
+  // --- Tab 1 Controls ---
   const promptInput = document.getElementById('promptInput');
   const modelRadios = document.querySelectorAll('input[name="aiModel"]');
   const modelOptions = document.querySelectorAll('.model-option');
+  const puterModelBox = document.getElementById('puterModelBox');
+  const puterModelSelect = document.getElementById('puterModelSelect');
+  const puterDuration = document.getElementById('puterDuration');
+  const puterTestMode = document.getElementById('puterTestMode');
+  const puterAuthStatus = document.getElementById('puterAuthStatus');
+  const puterAuthBtn = document.getElementById('puterAuthBtn');
+  const hfTokenBox = document.getElementById('hfTokenBox');
+  const hfTokenInput = document.getElementById('hfTokenInput');
   const hfHelperBox = document.getElementById('hfHelperBox');
   const resolutionSelect = document.getElementById('resolutionSelect');
-  const sceneCountSelect = document.getElementById('sceneCountSelect');
-  const motionSelect = document.getElementById('motionSelect');
-  const captionToggle = document.getElementById('captionToggle');
 
   const wmEnabled = document.getElementById('wmEnabled');
   const wmPosition = document.getElementById('wmPosition');
@@ -84,29 +89,24 @@
   const progressText = document.getElementById('progressText');
   const progressPct = document.getElementById('progressPct');
   const progressFill = document.getElementById('progressFill');
-  const sceneStrip = document.getElementById('sceneStrip');
   const downloadBtn = document.getElementById('downloadBtn');
+  const exportHint = document.getElementById('exportHint');
+  const historyStrip = document.getElementById('historyStrip');
 
-  // Prompt chips
   document.querySelectorAll('.chip-btn').forEach((chip) => {
     chip.addEventListener('click', () => {
       promptInput.value = chip.dataset.prompt;
     });
   });
 
-  const puterModelBox = document.getElementById('puterModelBox');
-  const puterModelSelect = document.getElementById('puterModelSelect');
-  const hfTokenBox = document.getElementById('hfTokenBox');
-
-  // Model radio styling & helper boxes
   modelRadios.forEach((radio) => {
     radio.addEventListener('change', () => {
       modelOptions.forEach((opt) => {
         opt.classList.toggle('selected', opt.querySelector('input').checked);
       });
       const val = document.querySelector('input[name="aiModel"]:checked').value;
-      if (puterModelBox) puterModelBox.style.display = val === 'puter' ? 'block' : 'none';
-      if (hfTokenBox) hfTokenBox.style.display = val === 'ltx' ? 'block' : 'none';
+      puterModelBox.style.display = val === 'puter' ? 'block' : 'none';
+      hfTokenBox.style.display = val === 'ltx' ? 'block' : 'none';
       hfHelperBox.classList.toggle('visible', val === 'wan');
     });
   });
@@ -119,14 +119,6 @@
     wmOpacityVal.textContent = `${wmOpacity.value}%`;
   });
 
-  function setProgress(text, pct) {
-    progressWrap.classList.add('visible');
-    progressText.textContent = text;
-    progressPct.textContent = `${Math.round(pct)}%`;
-    progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-  }
-
-  const hfTokenInput = document.getElementById('hfTokenInput');
   if (hfTokenInput) {
     hfTokenInput.value = localStorage.getItem('ananas_hf_token') || '';
     hfTokenInput.addEventListener('input', () => {
@@ -134,6 +126,71 @@
     });
   }
 
+  // --- Puter Auth Status ---
+  async function refreshPuterAuth() {
+    if (typeof puter === 'undefined' || !puter?.auth) {
+      puterAuthStatus.textContent = 'Puter SDK недоступен';
+      return;
+    }
+    try {
+      if (puter.auth.isSignedIn()) {
+        const user = await puter.auth.getUser();
+        puterAuthStatus.innerHTML = `<span style="color:var(--accent-green);">● Подключён: ${user?.username || 'Puter'}</span>`;
+        puterAuthBtn.textContent = 'Сменить аккаунт';
+      } else {
+        puterAuthStatus.textContent = '○ Нужен бесплатный вход в Puter';
+        puterAuthBtn.textContent = 'Войти бесплатно';
+      }
+    } catch {
+      puterAuthStatus.textContent = '○ Войдите в Puter';
+    }
+  }
+
+  puterAuthBtn.addEventListener('click', async () => {
+    if (typeof puter === 'undefined' || !puter?.auth) return;
+    try {
+      if (puter.auth.isSignedIn()) {
+        await puter.auth.signOut();
+      }
+      await puter.auth.signIn();
+      await refreshPuterAuth();
+    } catch (e) {
+      puterAuthStatus.textContent = `Ошибка входа: ${e?.message || 'отменено'}`;
+    }
+  });
+
+  setTimeout(refreshPuterAuth, 400);
+
+  function setProgress(text, pct) {
+    progressWrap.classList.add('visible');
+    progressText.textContent = text;
+    progressPct.textContent = `${Math.round(pct)}%`;
+    progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  }
+
+  function addToHistory(url, label) {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    const vid = document.createElement('video');
+    vid.src = url;
+    vid.muted = true;
+    vid.playsInline = true;
+    const meta = document.createElement('div');
+    meta.className = 'hist-meta';
+    meta.textContent = label;
+    item.appendChild(vid);
+    item.appendChild(meta);
+    item.addEventListener('click', () => {
+      outputVideo.src = url;
+      outputVideo.style.display = 'block';
+      stagePlaceholder.style.display = 'none';
+      downloadBtn.href = url;
+      downloadBtn.style.display = 'inline-flex';
+    });
+    historyStrip.prepend(item);
+  }
+
+  // --- Watermark Overlay Pass on Generated Video ---
   async function applyWatermarkToVideoUrl(videoUrl) {
     const tmpVideo = document.createElement('video');
     tmpVideo.crossOrigin = 'anonymous';
@@ -143,21 +200,18 @@
 
     await new Promise((resolve, reject) => {
       tmpVideo.onloadeddata = resolve;
-      tmpVideo.onerror = () => reject(new Error('Не удалось загрузить видео для ватермарки'));
+      tmpVideo.onerror = () => reject(new Error('CORS'));
     });
 
-    const vw = tmpVideo.videoWidth || 704;
-    const vh = tmpVideo.videoHeight || 512;
+    const vw = tmpVideo.videoWidth || 1280;
+    const vh = tmpVideo.videoHeight || 720;
     renderCanvas.width = vw;
     renderCanvas.height = vh;
     const ctx = renderCanvas.getContext('2d');
 
     const stream = renderCanvas.captureStream(24);
     const mimeType = getSupportedMimeType();
-    const recorder = new MediaRecorder(stream, {
-      mimeType,
-      videoBitsPerSecond: 4_000_000,
-    });
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_500_000 });
     const chunks = [];
     recorder.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) chunks.push(e.data);
@@ -192,8 +246,8 @@
           parseInt(wmOpacity.value, 10)
         );
       }
-      const pct = tmpVideo.duration ? 75 + (tmpVideo.currentTime / tmpVideo.duration) * 25 : 85;
-      setProgress('Наложение ватермарки ananas-bot на видео...', pct);
+      const pct = tmpVideo.duration ? 78 + (tmpVideo.currentTime / tmpVideo.duration) * 22 : 88;
+      setProgress('Наложение ватермарки ananas-bot...', pct);
       requestAnimationFrame(drawFrame);
     }
     requestAnimationFrame(drawFrame);
@@ -201,228 +255,91 @@
     return await donePromise;
   }
 
-  async function runLtxVideoGeneration(rawPrompt, targetW, targetH) {
-    setProgress('Подключение к LTX-Video (Hugging Face ZeroGPU $0)...', 10);
-    const hfToken = hfTokenInput ? hfTokenInput.value.trim() : '';
-
-    const { Client } = await import('https://cdn.jsdelivr.net/npm/@gradio/client/+esm');
-    setProgress('Отправка задачи в очередь бесплатного GPU (обычно 15–40 сек)...', 25);
-
-    const client = await Client.connect(
-      'Lightricks/ltx-video-distilled',
-      hfToken ? { token: hfToken } : {}
-    );
-
-    // LTX-Video works best at multiples of 32 between 256 and 1024
-    let w = 704;
-    let h = 512;
-    if (targetH > targetW) {
-      w = 512;
-      h = 704;
-    } else if (targetW === targetH) {
-      w = 512;
-      h = 512;
-    }
-
-    const result = await client.predict('/text_to_video', {
-      prompt: rawPrompt,
-      negative_prompt: 'worst quality, inconsistent motion, blurry, jittery, distorted',
-      input_image_filepath: null,
-      input_video_filepath: null,
-      height_ui: h,
-      width_ui: w,
-      mode: 'text-to-video',
-      duration_ui: 3,
-      ui_frames_to_use: 9,
-      seed_ui: Math.floor(Math.random() * 100000),
-      randomize_seed: true,
-      ui_guidance_scale: 1,
-      improve_texture_flag: true,
-    });
-
-    const videoData = result?.data?.[0];
-    const remoteUrl = videoData?.video?.url || videoData?.url;
-    if (!remoteUrl) {
-      throw new Error('Модель не вернула ссылку на видео.');
-    }
-
-    setProgress('ИИ-видео сгенерировано! Накладываем ватермарку ananas-bot...', 75);
+  async function finalizeVideoResult(remoteUrl, modelLabel) {
+    let finalUrl = remoteUrl;
+    let ext = 'mp4';
+    let watermarked = false;
 
     if (wmEnabled.checked) {
+      setProgress('Накладываем ватермарку ananas-bot...', 78);
       try {
         const wmBlob = await applyWatermarkToVideoUrl(remoteUrl);
-        return { url: URL.createObjectURL(wmBlob), ext: 'webm' };
+        finalUrl = URL.createObjectURL(wmBlob);
+        ext = 'webm';
+        watermarked = true;
       } catch {
-        // Fallback if browser blocks cross-origin canvas readback
-        return { url: remoteUrl, ext: 'mp4' };
+        finalUrl = remoteUrl;
       }
     }
-    return { url: remoteUrl, ext: 'mp4' };
+
+    outputVideo.src = finalUrl;
+    outputVideo.style.display = 'block';
+    renderCanvas.style.display = 'none';
+    downloadBtn.href = finalUrl;
+    downloadBtn.download = `ananas-bot-${Date.now()}.${ext}`;
+    downloadBtn.style.display = 'inline-flex';
+
+    exportHint.textContent = watermarked
+      ? 'Ватермарка ananas-bot вшита в видео!'
+      : 'Видео готово! Если нужно вшить ватермарку в скачанный MP4, используйте вкладку «💧 Ватермарка».';
+
+    addToHistory(finalUrl, modelLabel);
+    setProgress('Готово! Видео успешно создано.', 100);
+    statusBadge.textContent = 'Готово';
+    statusBadge.className = 'free-tag';
   }
 
-  // Generate fallback procedural scene if network/API is unavailable
-  function createFallbackSceneCanvas(prompt, index, w, h) {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d');
-
-    const palettes = [
-      ['#1a0b12', '#7f1d1d', '#f59e0b'],
-      ['#091526', '#1e3a8a', '#38bdf8'],
-      ['#13111c', '#3b0764', '#f43f5e'],
-      ['#0a1f1c', '#065f46', '#fbbf24'],
-    ];
-    const pal = palettes[index % palettes.length];
-    const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, pal[0]);
-    grad.addColorStop(0.55, pal[1]);
-    grad.addColorStop(1, pal[2]);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle geometric light orbs
-    for (let i = 0; i < 18; i++) {
-      const rx = ((Math.sin(index * 17 + i * 31) + 1) / 2) * w;
-      const ry = ((Math.cos(index * 23 + i * 19) + 1) / 2) * h;
-      const r = 30 + ((i * 29) % 140);
-      ctx.beginPath();
-      ctx.arc(rx, ry, r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${0.03 + (i % 4) * 0.02})`;
-      ctx.fill();
-    }
-
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.font = `600 ${Math.round(w * 0.032)}px "Space Grotesk", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(`Сцена ${index + 1}`, w / 2, h / 2 - 14);
-    ctx.fillStyle = 'rgba(255,255,255,0.68)';
-    ctx.font = `400 ${Math.round(w * 0.02)}px "Inter", sans-serif`;
-    ctx.fillText(prompt.slice(0, 64), w / 2, h / 2 + 22);
-    return c;
-  }
-
-  function loadAISceneImage(prompt, index, w, h) {
-    return new Promise((resolve) => {
-      const variations = [
-        'cinematic wide establishing shot, dramatic lighting',
-        'dynamic medium shot, volumetric fog, ultra detailed',
-        'close-up angle, rich colors, depth of field',
-        'epic atmospheric finale, golden hour glow',
-        'motion blur action frame, sharp focus',
-        'panoramic view, 8k concept art'
-      ];
-      const fullPrompt = `${prompt}, ${variations[index % variations.length]}`;
-      const seed = Math.floor(Math.random() * 999999) + index * 101;
-      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=${w}&height=${h}&nologo=true&seed=${seed}`;
-
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      let settled = false;
-
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          resolve(createFallbackSceneCanvas(prompt, index, w, h));
-        }
-      }, 14000);
-
-      img.onload = () => {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          resolve(img);
-        }
-      };
-
-      img.onerror = () => {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          resolve(createFallbackSceneCanvas(prompt, index, w, h));
-        }
-      };
-
-      img.src = url;
-    });
-  }
-
-  function drawSceneFrame(ctx, source, w, h, progress, motionType, index) {
-    let scale = 1.0;
-    let offsetX = 0;
-    let offsetY = 0;
-
-    const mode =
-      motionType === 'dynamic'
-        ? ['zoom-in', 'zoom-out', 'pan', 'zoom-in'][index % 4]
-        : motionType;
-
-    if (mode === 'zoom-in') {
-      scale = 1.0 + progress * 0.14;
-    } else if (mode === 'zoom-out') {
-      scale = 1.14 - progress * 0.14;
-    } else if (mode === 'pan') {
-      scale = 1.12;
-      const dir = index % 2 === 0 ? 1 : -1;
-      offsetX = dir * (progress - 0.5) * (w * 0.08);
-    }
-
-    const drawW = w * scale;
-    const drawH = h * scale;
-    const dx = (w - drawW) / 2 + offsetX;
-    const dy = (h - drawH) / 2 + offsetY;
-
-    ctx.drawImage(source, dx, dy, drawW, drawH);
-  }
-
-  function getSupportedMimeType() {
-    const types = [
-      'video/webm;codecs=vp9',
-      'video/webm;codecs=vp8',
-      'video/webm',
-    ];
-    return types.find((t) => MediaRecorder.isTypeSupported(t)) || 'video/webm';
-  }
-
+  // --- Generate Button ---
   generateBtn.addEventListener('click', async () => {
-    const prompt = promptInput.value.trim() || 'A cyberpunk pineapple robot with glowing red laser eyes in neon rain';
+    const prompt =
+      promptInput.value.trim() ||
+      'Cyberpunk pineapple robot with glowing red laser eyes walking in neon rain, cinematic';
     const selectedModel = document.querySelector('input[name="aiModel"]:checked').value;
-    const [w, h] = resolutionSelect.value.split('x').map(Number);
-    const sceneCount = parseInt(sceneCountSelect.value, 10);
-    const motionType = motionSelect.value;
-    const showCaptions = captionToggle.value === 'on';
+    const size = resolutionSelect.value;
 
-    renderCanvas.width = w;
-    renderCanvas.height = h;
-    renderCanvas.style.display = 'block';
+    if (selectedModel === 'wan') {
+      hfHelperBox.classList.add('visible');
+      window.open('https://huggingface.co/spaces/Wan-AI/Wan2.1', '_blank', 'noopener');
+      return;
+    }
+
+    renderCanvas.style.display = 'none';
     outputVideo.style.display = 'none';
     stagePlaceholder.style.display = 'none';
     downloadBtn.style.display = 'none';
-    sceneStrip.innerHTML = '';
-
     generateBtn.disabled = true;
-    statusBadge.textContent = 'Генерация ИИ...';
+    statusBadge.textContent = 'Генерация...';
+    statusBadge.className = 'free-tag warn';
 
     if (selectedModel === 'puter') {
       try {
         if (typeof puter === 'undefined' || !puter?.ai?.txt2vid) {
-          throw new Error('Puter SDK не загрузился. Проверьте интернет или отключите блокировщик.');
+          throw new Error('Puter SDK не загрузился.');
         }
-        const puterModel = puterModelSelect ? puterModelSelect.value : 'wan-ai/wan2.7-t2v';
-        setProgress(`Подключение к Puter AI (${puterModel})... При первом запуске войдите в бесплатный аккаунт Puter.`, 15);
+        if (!puter.auth.isSignedIn()) {
+          setProgress('Выполните бесплатный вход в Puter во всплывающем окне...', 10);
+          await puter.auth.signIn();
+          await refreshPuterAuth();
+        }
+
+        const model = puterModelSelect.value;
+        const seconds = parseInt(puterDuration.value, 10) || 4;
+        const testMode = puterTestMode.checked;
 
         let elapsed = 0;
+        setProgress(`Отправка задачи в ${model}...`, 18);
         const ticker = setInterval(() => {
           elapsed += 2;
-          const pct = Math.min(72, 20 + elapsed * 0.8);
-          setProgress(`Генерация видео в ${puterModel} (${elapsed} сек)...`, pct);
+          setProgress(`Нейросеть ${model} рендерит видео (${elapsed} сек)...`, Math.min(74, 20 + elapsed * 0.7));
         }, 2000);
 
         let videoEl;
         try {
           videoEl = await puter.ai.txt2vid(prompt, {
-            model: puterModel,
-            seconds: 4,
+            model,
+            seconds,
+            size,
+            test_mode: testMode,
           });
         } finally {
           clearInterval(ticker);
@@ -430,189 +347,72 @@
 
         const remoteUrl = videoEl?.src || String(videoEl);
         if (!remoteUrl) throw new Error('Провайдер не вернул видео.');
-
-        setProgress('Видео готово! Накладываем ватермарку ananas-bot...', 78);
-        let finalUrl = remoteUrl;
-        let ext = 'mp4';
-
-        if (wmEnabled.checked) {
-          try {
-            const wmBlob = await applyWatermarkToVideoUrl(remoteUrl);
-            finalUrl = URL.createObjectURL(wmBlob);
-            ext = 'webm';
-          } catch {
-            finalUrl = remoteUrl;
-          }
-        }
-
-        outputVideo.src = finalUrl;
-        outputVideo.style.display = 'block';
-        renderCanvas.style.display = 'none';
-        downloadBtn.href = finalUrl;
-        downloadBtn.download = `ananas-bot-ai-video.${ext}`;
-        downloadBtn.style.display = 'inline-flex';
-        setProgress('Готово! Настоящее ИИ-видео с ватермаркой ananas-bot создано.', 100);
-        statusBadge.textContent = 'Готово';
+        await finalizeVideoResult(remoteUrl, testMode ? 'Тест-клип' : model);
       } catch (err) {
         console.error(err);
-        statusBadge.textContent = 'Ошибка провайдера';
-        setProgress(
-          `Puter AI: ${err?.message || err?.code || 'не удалось сгенерировать видео (проверьте вход в бесплатный аккаунт Puter или баланс бесплатных кредитов)'}.`,
-          0
-        );
+        statusBadge.textContent = 'Ошибка';
+        const msg = err?.message || err?.code || 'Проверьте баланс или вход в Puter';
+        setProgress(`Puter AI: ${msg}`, 0);
       } finally {
         generateBtn.disabled = false;
       }
       return;
     }
 
-    if (selectedModel === 'ltx' || selectedModel === 'wan') {
+    // LTX-Video Hugging Face ZeroGPU
+    if (selectedModel === 'ltx') {
       try {
-        const res = await runLtxVideoGeneration(prompt, w, h);
-        outputVideo.src = res.url;
-        outputVideo.style.display = 'block';
-        renderCanvas.style.display = 'none';
-        downloadBtn.href = res.url;
-        downloadBtn.download = `ananas-bot-ai-video.${res.ext}`;
-        downloadBtn.style.display = 'inline-flex';
-        setProgress('Готово! Реальное ИИ-видео с ватермаркой ananas-bot создано.', 100);
-        statusBadge.textContent = 'Готово';
+        setProgress('Подключение к LTX-Video (Hugging Face ZeroGPU)...', 12);
+        const hfToken = hfTokenInput ? hfTokenInput.value.trim() : '';
+        const { Client } = await import('https://cdn.jsdelivr.net/npm/@gradio/client/+esm');
+        const client = await Client.connect(
+          'Lightricks/ltx-video-distilled',
+          hfToken ? { token: hfToken } : {}
+        );
+
+        const [tw, th] = size.split('x').map(Number);
+        let w = 704;
+        let h = 512;
+        if (th > tw) {
+          w = 512;
+          h = 704;
+        } else if (tw === th) {
+          w = 512;
+          h = 512;
+        }
+
+        setProgress('Генерация видео на бесплатном GPU (15–45 сек)...', 35);
+        const result = await client.predict('/text_to_video', {
+          prompt,
+          negative_prompt: 'worst quality, inconsistent motion, blurry, jittery, distorted',
+          input_image_filepath: null,
+          input_video_filepath: null,
+          height_ui: h,
+          width_ui: w,
+          mode: 'text-to-video',
+          duration_ui: 3,
+          ui_frames_to_use: 9,
+          seed_ui: Math.floor(Math.random() * 100000),
+          randomize_seed: true,
+          ui_guidance_scale: 1,
+          improve_texture_flag: true,
+        });
+
+        const videoData = result?.data?.[0];
+        const remoteUrl = videoData?.video?.url || videoData?.url;
+        if (!remoteUrl) throw new Error('Модель не вернула видео.');
+        await finalizeVideoResult(remoteUrl, 'LTX-Video');
       } catch (err) {
         console.error(err);
-        statusBadge.textContent = 'Очередь GPU';
+        statusBadge.textContent = 'Квота ZeroGPU';
         setProgress(
-          `Бесплатная очередь ZeroGPU временно занята (${err?.message || 'лимит запросов'}). Откройте Wan 2.1 / LTX напрямую или выберите «Слайд-шоу ИИ + Motion».`,
+          `ZeroGPU: ${err?.message || 'очередь занята — добавьте бесплатный токен HF или используйте Puter AI'}`,
           0
         );
-        hfHelperBox.classList.add('visible');
       } finally {
         generateBtn.disabled = false;
       }
-      return;
     }
-
-    const scenes = [];
-    for (let i = 0; i < sceneCount; i++) {
-      setProgress(`Генерация ИИ-сцены ${i + 1} из ${sceneCount} (Pollinations $0)...`, (i / sceneCount) * 45);
-      const sceneSource = await loadAISceneImage(prompt, i, w, h);
-      scenes.push(sceneSource);
-
-      // Show thumbnail in strip
-      if (sceneSource instanceof HTMLImageElement) {
-        const thumb = document.createElement('img');
-        thumb.src = sceneSource.src;
-        thumb.className = 'scene-thumb';
-        thumb.alt = `Сцена ${i + 1}`;
-        sceneStrip.appendChild(thumb);
-      }
-    }
-
-    // Render to video via Canvas + MediaRecorder
-    statusBadge.textContent = 'Рендеринг видео...';
-    const ctx = renderCanvas.getContext('2d');
-    const fps = 30;
-    const secPerScene = 3;
-    const totalFrames = sceneCount * secPerScene * fps;
-
-    const stream = renderCanvas.captureStream(fps);
-    const mimeType = getSupportedMimeType();
-    const recorder = new MediaRecorder(stream, {
-      mimeType,
-      videoBitsPerSecond: 3_500_000,
-    });
-
-    const chunks = [];
-    recorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) chunks.push(e.data);
-    };
-
-    const recordingDone = new Promise((resolve) => {
-      recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
-    });
-
-    recorder.start(100);
-
-    let frame = 0;
-    const frameIntervalMs = 1000 / fps;
-
-    await new Promise((resolveRender) => {
-      function step() {
-        if (frame >= totalFrames) {
-          resolveRender();
-          return;
-        }
-
-        const framesPerScene = secPerScene * fps;
-        const sceneIdx = Math.min(sceneCount - 1, Math.floor(frame / framesPerScene));
-        const localFrame = frame % framesPerScene;
-        const sceneProgress = localFrame / framesPerScene;
-
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, w, h);
-
-        drawSceneFrame(ctx, scenes[sceneIdx], w, h, sceneProgress, motionType, sceneIdx);
-
-        // Crossfade into next scene during last 0.5s
-        const fadeFrames = Math.round(fps * 0.5);
-        if (sceneIdx < sceneCount - 1 && localFrame > framesPerScene - fadeFrames) {
-          const alpha = (localFrame - (framesPerScene - fadeFrames)) / fadeFrames;
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          drawSceneFrame(ctx, scenes[sceneIdx + 1], w, h, 0, motionType, sceneIdx + 1);
-          ctx.restore();
-        }
-
-        // Optional caption
-        if (showCaptions) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-          const barH = Math.round(h * 0.1);
-          ctx.fillRect(0, h - barH, w, barH);
-          ctx.fillStyle = '#ffffff';
-          ctx.font = `500 ${Math.round(h * 0.036)}px "Inter", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(prompt.slice(0, 72), w / 2, h - barH / 2);
-          ctx.restore();
-        }
-
-        // Watermark
-        if (wmEnabled.checked) {
-          drawWatermark(
-            ctx,
-            w,
-            h,
-            getActiveWmImage(false),
-            wmPosition.value,
-            parseInt(wmSize.value, 10),
-            parseInt(wmOpacity.value, 10)
-          );
-        }
-
-        const pct = 45 + (frame / totalFrames) * 55;
-        if (frame % 6 === 0) {
-          setProgress(`Рендеринг видео и ватермарки (${frame}/${totalFrames} кадров)...`, pct);
-        }
-
-        frame++;
-        setTimeout(step, frameIntervalMs);
-      }
-      step();
-    });
-
-    recorder.stop();
-    const videoBlob = await recordingDone;
-    const videoUrl = URL.createObjectURL(videoBlob);
-
-    outputVideo.src = videoUrl;
-    outputVideo.style.display = 'block';
-    renderCanvas.style.display = 'none';
-    downloadBtn.href = videoUrl;
-    downloadBtn.style.display = 'inline-flex';
-
-    setProgress('Готово! Видео с ватермаркой ananas-bot создано.', 100);
-    statusBadge.textContent = 'Готово';
-    generateBtn.disabled = false;
   });
 
   // --- Tab 2: Watermark Studio ---
@@ -641,6 +441,25 @@
   sourceVideoEl.muted = true;
   sourceVideoEl.playsInline = true;
 
+  function drawStaticWmPreview() {
+    if (!sourceVideoEl.videoWidth) return;
+    const w = sourceVideoEl.videoWidth;
+    const h = sourceVideoEl.videoHeight;
+    wmCanvas.width = w;
+    wmCanvas.height = h;
+    const ctx = wmCanvas.getContext('2d');
+    ctx.drawImage(sourceVideoEl, 0, 0, w, h);
+    drawWatermark(
+      ctx,
+      w,
+      h,
+      getActiveWmImage(true),
+      wmStudioPos.value,
+      parseInt(wmStudioSize.value, 10),
+      parseInt(wmStudioOpacity.value, 10)
+    );
+  }
+
   wmStudioSize.addEventListener('input', () => {
     wmStudioSizeVal.textContent = `${wmStudioSize.value}%`;
     drawStaticWmPreview();
@@ -664,25 +483,6 @@
     img.src = URL.createObjectURL(file);
   });
 
-  function drawStaticWmPreview() {
-    if (!sourceVideoEl.videoWidth) return;
-    const w = sourceVideoEl.videoWidth;
-    const h = sourceVideoEl.videoHeight;
-    wmCanvas.width = w;
-    wmCanvas.height = h;
-    const ctx = wmCanvas.getContext('2d');
-    ctx.drawImage(sourceVideoEl, 0, 0, w, h);
-    drawWatermark(
-      ctx,
-      w,
-      h,
-      getActiveWmImage(true),
-      wmStudioPos.value,
-      parseInt(wmStudioSize.value, 10),
-      parseInt(wmStudioOpacity.value, 10)
-    );
-  }
-
   function handleVideoSelect(file) {
     if (!file) return;
     if (loadedVideoFileUrl) URL.revokeObjectURL(loadedVideoFileUrl);
@@ -697,7 +497,7 @@
       wmCanvas.style.display = 'block';
       drawStaticWmPreview();
       processWmBtn.disabled = false;
-      wmStatusBadge.textContent = `Загружено: ${file.name}`;
+      wmStatusBadge.textContent = `Файл: ${file.name}`;
     };
   }
 
@@ -736,7 +536,7 @@
 
     const stream = wmCanvas.captureStream(30);
     const mimeType = getSupportedMimeType();
-    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_500_000 });
     const chunks = [];
     recorder.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) chunks.push(e.data);
@@ -788,20 +588,19 @@
     processWmBtn.disabled = false;
   });
 
-  // --- Tab 3: Free Servers 24/7 & Night-Sleep Config ---
+  // --- Tab 3: Servers 24/7 ---
   const schedNightBtn = document.getElementById('schedNightBtn');
   const sched247Btn = document.getElementById('sched247Btn');
   const copyCronBtn = document.getElementById('copyCronBtn');
   const serverUrlInput = document.getElementById('serverUrlInput');
   const cronCodeBlock = document.getElementById('cronCodeBlock');
-
   let currentScheduleMode = 'night';
 
   function renderCronYaml() {
     const url = serverUrlInput.value.trim() || 'https://your-ananas-app.onrender.com/health';
     const cronExpr =
       currentScheduleMode === 'night'
-        ? "'*/10 5-21 * * *'  # Работает днём (07:00-23:00), ночью сервер спит (экономия лимитов!)"
+        ? "'*/10 5-21 * * *'  # Работает днём (07:00-23:00), ночью сервер спит"
         : "'*/10 * * * *'     # Работает 24/7 круглосуточно";
 
     cronCodeBlock.textContent = `name: Ananas Video AI Keep-Alive
