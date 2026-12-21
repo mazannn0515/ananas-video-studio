@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: ananas-video-studio
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: "python3 server.py"
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 10000
